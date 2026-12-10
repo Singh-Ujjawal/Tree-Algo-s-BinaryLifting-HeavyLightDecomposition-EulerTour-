@@ -1,0 +1,88 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <unordered_map>
+#define ll long long
+using namespace std;
+
+class TreeAncestor {
+public:
+    vector<vector<int>> par;
+    vector<int> depth;
+    int maxi;
+
+    TreeAncestor(int n, vector<int>& parent) {
+        maxi = 32 - __builtin_clz(n);
+        par.resize(n,vector<int>(maxi,-1));
+        depth.resize(n,0);
+        unordered_map<int,vector<int>> adj;
+        for(int i=0;i<n;i++) {
+            par[i][0] = parent[i];
+            if(parent[i]!=-1) adj[parent[i]].push_back(i);
+        }
+        for(int j=1;j<maxi;j++) {
+            for(int i=0;i<n;i++) {
+                if(par[i][j-1]!=-1) par[i][j] = par[par[i][j-1]][j-1];
+            }
+        }
+        queue<int> q;
+        q.push(0);
+        int currD = 0;
+        while(!q.empty()) {
+            int sz = q.size();
+            while(sz--) {
+                int node = q.front();
+                q.pop();
+                depth[node] = currD;
+                for(auto &it:adj[node]) {
+                    q.push(it);
+                }
+            }
+            currD++;
+        }
+    }
+    
+    int getKthAncestor(int node, int k) {
+        for(int j=0;j<maxi;j++) {
+            if(k&(1<<j)) {
+                node = par[node][j];
+                if(node==-1) return -1;
+            }
+        }
+        return node;
+    }
+
+    int getLCA(int u,int v) {
+        int du = depth[u],dv = depth[v];
+        if(du>dv) {
+            int k = du - dv;
+            u = getKthAncestor(u,k);
+        }
+        else if(dv>du) {
+            int k = dv - du;
+            v = getKthAncestor(v,k);
+        }
+        if(u==v) return u;
+        for(int j=maxi-1;j>=0;j--) {
+            if(par[u][j]==-1) continue;
+            if(par[u][j]!=par[v][j]) {
+                u = par[u][j];
+                v = par[v][j];
+            }
+        }
+        return par[u][0];
+    }
+};
+
+/**
+ * Your TreeAncestor object will be instantiated and called as such:
+ * TreeAncestor* obj = new TreeAncestor(n, parent);
+ * int param_1 = obj->getKthAncestor(node,k);
+ */
+
+int main() {
+    // Example array containing negative values
+    
+
+    return 0;
+}
