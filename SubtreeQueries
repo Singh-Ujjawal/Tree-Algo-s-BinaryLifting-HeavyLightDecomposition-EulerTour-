@@ -1,0 +1,125 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <map>
+#include <unordered_map>
+#include <algorithm>
+#include <map>
+#include <set>
+#include <unordered_set>
+#include <cstring>
+#include <climits>
+#include <stack>
+#include <cmath> 
+using namespace std;
+#define db double
+#define mod 1000000007
+#define ll long long
+ 
+class SegmentTree {
+    public:
+    vector<ll> seg;
+    int n;
+    SegmentTree(int n) {
+        this->n = n;
+        seg.resize(n*4);
+    }
+    
+    void buildTree(int ind,int start,int end,vector<int> &arr) {
+        if(start==end) {
+            seg[ind] = arr[start];
+            return ;
+        }
+        int mid = start + (end-start)/2;
+        buildTree(2*ind+1,start,mid,arr);
+        buildTree(2*ind+2,mid+1,end,arr);
+        seg[ind] = seg[2*ind+1]+seg[2*ind+2];
+    }
+ 
+    void pointUpdate(int ind,int start,int end,int pointToUpdate,int valToUpdate) {
+        if(start==end) {
+            seg[ind] = valToUpdate;
+            return ;
+        }
+        int mid = start + (end-start)/2;
+        if(pointToUpdate>=start and pointToUpdate<=mid) {
+            pointUpdate(2*ind+1,start,mid,pointToUpdate,valToUpdate);
+            seg[ind] = seg[2*ind+1] + seg[2*ind+2];
+        }
+        else {
+            pointUpdate(2*ind+2,mid+1,end,pointToUpdate,valToUpdate);
+            seg[ind] = seg[2*ind+1] + seg[2*ind+2];
+        }
+    }
+ 
+    ll get(int ind,int start,int end,int leftRange,int rightRange) {
+        if(start>rightRange or end<leftRange) return 0;
+        if(leftRange<=start and end<=rightRange) return seg[ind];
+        int mid = start + (end-start)/2;
+        ll left = get(2*ind+1,start,mid,leftRange,rightRange);
+        ll right = get(2*ind+2,mid+1,end,leftRange,rightRange);
+        return left + right;
+    }
+};
+ 
+int f(int node,int par,vector<vector<int>>&adj,vector<int>&sz,vector<int>&v) {
+    sz[node] = 1;
+    v.push_back(node);
+    for(auto &it:adj[node]) {
+        if(it==par) continue;
+        sz[node] += f(it,node,adj,sz,v);
+    }
+    return sz[node];
+}
+ 
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+ 
+    int n,q;cin>>n>>q;
+    vector<vector<int>> adj(n);
+    vector<int> val(n);
+    for(int i=0;i<n;i++) cin>>val[i];
+    for(int i=1;i<n;i++) {
+        int u,v;cin>>u>>v;
+        u--,v--;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+ 
+    vector<int> v;
+    vector<int> sz(n,0);
+    f(0,-1,adj,sz,v);
+ 
+    // for(auto &it:v) cout<<it<<" ";
+    // cout<<endl;
+ 
+    unordered_map<int,int> mp;
+    for(int i=0;i<n;i++) mp[v[i]] = i;
+    SegmentTree sgt(n);
+    vector<int> arr;
+    for(auto &it:v) arr.push_back(val[it]);
+    sgt.buildTree(0,0,n-1,arr);
+ 
+    while(q--) {
+        int t;cin>>t;
+        if(t==1) {
+            int s,x;cin>>s>>x;
+            s--;
+            int ind = mp[s];
+            sgt.pointUpdate(0,0,n-1,ind,x);
+ 
+        } else {
+            int s;cin>>s;
+            s--;
+ 
+            int size = sz[s];
+            int start = mp[s],end = (start + size) - 1;
+            cout<<sgt.get(0,0,n-1,start,end)<<endl;
+        }
+    }
+ 
+    return 0;
+}
+ 
+/*
